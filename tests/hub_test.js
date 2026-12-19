@@ -137,6 +137,41 @@ async function registryTests() {
   ok(await until(() => nav.querySelector('#mrs-hub-btn')), 'logo re-injected after the navbar is replaced');
 }
 
+// Regression (task #493): on phones in portrait Stash fixes its navbar to the bottom of the
+// screen, and the menu used to open below the logo, i.e. entirely off-screen. jsdom has no
+// layout, so the logo's rect and the menu's height are faked.
+async function placementTests() {
+  const { w, d } = makeDom();
+  w.MRStashHubQueue = [1, 2, 3, 4, 5].map(i => ({ id: 'p' + i, label: 'Plugin ' + i, open: () => {} }));
+  w.eval(HUB);
+  ok(await until(() => d.getElementById('mrs-hub-btn')), 'placement: logo button injected');
+  const btn = d.getElementById('mrs-hub-btn');
+  const MENU_H = 280;
+  Object.defineProperty(w.HTMLElement.prototype, 'scrollHeight', { configurable: true,
+    get() { return this.id === 'mrs-hub-menu' ? MENU_H : 0; } });
+  const place = (vw, vh, top, bottom) => {
+    w.innerWidth = vw; w.innerHeight = vh;
+    btn.getBoundingClientRect = () => ({ top, bottom, left: vw - 60, right: vw - 20, width: 40, height: bottom - top });
+    click(w, btn);
+    const m = d.getElementById('mrs-hub-menu');
+    const r = { placement: m.dataset.placement, top: m.style.top, bottom: m.style.bottom, maxHeight: parseInt(m.style.maxHeight, 10) };
+    w.MRStashHub.closeMenu();
+    return r;
+  };
+
+  const desk = place(1280, 800, 10, 40);
+  ok(desk.placement === 'below' && desk.top === '46px' && desk.bottom === 'auto', 'placement: desktop top navbar opens below the logo');
+  ok(desk.maxHeight === 800 - 40 - 6 - 8, 'placement: below, capped to the room under the logo');
+
+  const phone = place(390, 760, 715, 755);   // bottom navbar
+  ok(phone.placement === 'above', 'placement: phone bottom navbar opens above the logo');
+  ok(phone.bottom === `${760 - 715 + 6}px` && phone.top === 'auto', 'placement: anchored just above the logo, on screen');
+  ok(phone.maxHeight === 715 - 6 - 8, 'placement: above, capped to the room over the logo');
+
+  const short = place(760, 390, 10, 40);      // landscape phone: top navbar, little height
+  ok(short.placement === 'below' && short.maxHeight === 390 - 40 - 6 - 8, 'placement: short screen with a top navbar stays below and scrolls');
+}
+
 async function pluginTests(hubWhen) {
   const { w, d, events } = makeDom();
   if (hubWhen === 'first') w.eval(HUB);
@@ -193,6 +228,7 @@ async function pluginTests(hubWhen) {
 
 (async () => {
   await registryTests();
+  await placementTests();
   if (!PLUGINS.length) console.log('SKIP plugin tests (no plugin checkouts next to this repo)');
   for (const when of ['none', 'first', 'last', 'late']) await pluginTests(when);
   console.log(failures ? `${failures} FAILED` : 'ALL PASS');
