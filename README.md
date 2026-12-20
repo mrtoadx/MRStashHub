@@ -93,3 +93,16 @@ plugins from the sibling checkouts (`../MRStashSanitize/MRStashSanitize.js` and 
 hub absent, loaded first, loaded last and loaded after the plugins drew their icons. It also
 checks where the menu opens: below a top navbar, above Stash's bottom navbar on phones. Every line
 should print PASS. `tests/` is left out of the plugin zip.
+
+jsdom has no layout, so placement there runs on stubbed rects. `tests/browser_test.js` checks it
+in headless Chromium against a running Stash with the hub installed (a throwaway `stash-demo:local`
+container; steps in the file's header):
+
+```bash
+NODE_PATH=<dir with playwright-core>/node_modules node tests/browser_test.js http://localhost:29999
+```
+
+It opens the menu at 390x844 and 320x480 (portrait phones, navbar at the bottom: menu above the
+logo), 844x390 (landscape phone) and 1280x800 (desktop), both below. It checks that the whole menu
+is on screen and that the last entry can be reached. 1.0.0 fails the phone sizes because its menu
+starts below the bottom of the screen.
