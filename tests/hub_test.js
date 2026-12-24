@@ -18,6 +18,7 @@ const PLUGINS = [
   { name: 'MRStashDupManager', id: 'dupmanager', nav: 'dm-nav-btn' },
   { name: 'MRStashSourcerer', id: 'sourcerer', nav: 'src-nav-btn' },
   { name: 'MRStashDeviceAuth', id: 'deviceauth', nav: 'sda-nav-icon' },
+  { name: 'MRStashColdStorage', id: 'coldstorage', nav: 'mcs-nav-btn' },
 ].filter(p => fs.existsSync(path.join(DEV, p.name, p.name + '.js')));
 
 let failures = 0;
@@ -206,7 +207,7 @@ async function pluginTests(hubWhen) {
   if (hubWhen !== 'last') return;
   // Each entry opens its plugin's own modal.
   const modals = { sanitize: 'ss-modal-root', transcode: null, vrtagger: 'vra-modal-root', dupmanager: 'dm-modal-root',
-    sourcerer: 'src-modal-root', deviceauth: 'sda-modal-root' };
+    sourcerer: 'src-modal-root', deviceauth: 'sda-modal-root', coldstorage: null };
   for (const p of PLUGINS) {
     const before = d.body.children.length;
     click(w, d.getElementById('mrs-hub-btn'));
